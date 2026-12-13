@@ -130,6 +130,8 @@ structure FuncInfo where
   exportName  : String
   /-- Parameter types in order. -/
   params      : Array TypeRepr := #[]
+  /-- Binder names in the same order as the parameters. -/
+  paramNames  : Array String := #[]
   /-- Return type. -/
   returnType  : TypeRepr := .unit
   deriving Inhabited
@@ -139,6 +141,7 @@ def FuncInfo.toJson (f : FuncInfo) : Json :=
     ("declName",   Json.str (toString f.declName)),
     ("exportName", Json.str f.exportName),
     ("params",     Json.arr (f.params.map (fun t => t.toJson))),
+    ("paramNames", Json.arr (f.paramNames.map Json.str)),
     ("returnType", f.returnType.toJson)
   ]
 

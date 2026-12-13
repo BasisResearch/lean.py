@@ -51,6 +51,12 @@ derive_python Shape
 @[python "py_origin"]
 def origin (_ : Unit) : Point := ⟨0, 0⟩
 
+@[python "py_make_point"]
+def makePoint (x y : Int) : Point := ⟨x, y⟩
+
+@[python "py_point_dot"]
+def dot (p other : Point) : Int := p.x * other.x + p.y * other.y
+
 @[python "py_point_norm_sq"]
 def pointNormSq (p : Point) : Int := p.x * p.x + p.y * p.y
 
