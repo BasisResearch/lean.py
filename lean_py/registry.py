@@ -299,6 +299,7 @@ class FuncInfo:
     exportName: str
     params: tuple[TypeRepr, ...]
     returnType: TypeRepr
+    paramNames: tuple[str, ...] = ()
 
     @classmethod
     def from_json(cls, data: dict[str, Any]) -> FuncInfo:
@@ -307,6 +308,7 @@ class FuncInfo:
             exportName=data["exportName"],
             params=tuple(TypeRepr.from_json(p) for p in data["params"]),
             returnType=TypeRepr.from_json(data["returnType"]),
+            paramNames=tuple(data.get("paramNames", ())),
         )
 
 

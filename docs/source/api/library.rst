@@ -137,3 +137,41 @@ API reference
 .. autoclass:: lean_py.library.LeanLibrary
    :members: from_lake, __init__, __getitem__, __repr__
    :show-inheritance:
+
+Generating a Python value class
+------------------------------
+
+A pure Lean constructor and the exported functions in its namespace can form a
+Python class. For example, given these exports::
+
+    structure Point where
+      x : Int
+      y : Int
+
+    derive_python Point
+
+    @[python "make_point"] def makePoint (x y : Int) : Point := ⟨x, y⟩
+    @[python "point_dot"] def dot (p other : Point) : Int := p.x * other.x + p.y * other.y
+    @[python "point_norm"] def normSq (p : Point) : Int := p.x * p.x + p.y * p.y
+
+create the class at module scope::
+
+    Point = lib.value_class("make_point", properties=("normSq",))
+    p = Point(x=3, y=4)
+    assert p.normSq == 25
+    assert p.dot(other=Point(1, 2)) == 11
+
+The class name comes from the constructor's return type. Methods come from Lean
+declarations in the constructor's namespace with that type as their first
+parameter. Further parameters of the same type accept instances of the class.
+Other arguments and results use the usual function marshaller. The original
+library functions remain callable. A parameterless method can be exposed as a
+property. Python equality, hashing and pickling follow frozen dataclass rules.
+
+When the public constructor uses Python-specific types or defaults, pass a
+``prepare`` function. Its parameters become the class fields and it returns the
+positional arguments for the Lean constructor. The optional ``inputs`` mapping
+converts method arguments by parameter name and ``results`` converts results by
+method name. Lean values are built on the calling thread. Hashable constructor
+arguments share a bounded per-thread cache. Unhashable arguments are converted
+on every call.

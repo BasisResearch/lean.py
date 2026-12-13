@@ -35,6 +35,7 @@ from lean_py.lean_ffi import get_lean_ffi
 from lean_py.marshal import LeanInductiveValue, Marshaller, TypeWrapper, _CtorMeta
 from lean_py.registry import FuncInfo, LibraryRegistry, TypeInfo
 from lean_py.utils import lean_lib_dir, run_command, shared_lib_extension
+from lean_py.value_class import build_value_class
 
 
 def _list_init_symbols(dylib: Path) -> list[str]:
@@ -580,6 +581,31 @@ class LeanLibrary:
         if key in self._types:
             return self._types[key]
         raise KeyError(key)
+
+    def value_class(
+        self,
+        constructor: str,
+        *,
+        prepare: Callable | None = None,
+        properties: tuple[str, ...] = (),
+        inputs: dict[str, Callable] | None = None,
+        results: dict[str, Callable] | None = None,
+    ) -> type:
+        """Generate a frozen Python class from a pure Lean constructor and its namespace.
+
+        The constructor's exported symbol selects the type. Exports in the same Lean
+        namespace taking that type first become methods. An optional Python function
+        supplies public constructor parameters and converts them to Lean arguments.
+        """
+        return build_value_class(
+            self,
+            constructor,
+            sys._getframe(1).f_globals["__name__"],
+            prepare,
+            properties,
+            inputs or {},
+            results or {},
+        )
 
     def generate_stub(self) -> str:
         """Return a ``.pyi`` type stub describing this library's surface."""

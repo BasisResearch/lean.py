@@ -72,17 +72,18 @@ partial def typeToRepr (env : Environment) (e : Expr) : TypeRepr :=
     | _ => .opaque .anonymous
   | _ => .opaque .anonymous
 
-/-- Walk a function type, yielding `(paramTypes, returnType)`. Drops type-class
-parameters and instance arguments (these are not transmitted to Python). -/
-partial def collectFunSig (env : Environment) (type : Expr) : Array TypeRepr × TypeRepr :=
-  let rec go (params : Array TypeRepr) : Expr → Array TypeRepr × TypeRepr
-    | .forallE _ d b _ =>
-      -- Skip instance / type-class style binders heuristically: arrow into
-      -- something that returns a type, treat as opaque param to keep arity.
-      let dRepr := typeToRepr env d
-      go (params.push dRepr) b
-    | t => (params, typeToRepr env t)
+/-- Collect the binder names and types in calling order, followed by the result type. -/
+def collectNamedFunSig (env : Environment) (type : Expr) :
+    Array (String × TypeRepr) × TypeRepr :=
+  let rec go (params : Array (String × TypeRepr)) : Expr → Array (String × TypeRepr) × TypeRepr
+    | .forallE name domain body _ =>
+      go (params.push (name.toString, typeToRepr env domain)) body
+    | result => (params, typeToRepr env result)
   go #[] type
+
+def collectFunSig (env : Environment) (type : Expr) : Array TypeRepr × TypeRepr :=
+  let (params, result) := collectNamedFunSig env type
+  (params.map Prod.snd, result)
 
 /-- The underlying registration logic, shared by the attribute and the
 `derive_python` command. Marked `setExportName := false` to skip rewiring
@@ -93,9 +94,10 @@ def doRegisterPython
   let env ← getEnv
   let some info := env.find? declName
     | throwError s!"[python] could not find decl {declName}"
-  let (params, ret) := collectFunSig env info.type
+  let (params, ret) := collectNamedFunSig env info.type
   let funcInfo : FuncInfo := {
-    declName, exportName := extName, params, returnType := ret
+    declName, exportName := extName, params := params.map Prod.snd,
+    paramNames := params.map Prod.fst, returnType := ret
   }
   if setExportName then
     modifyEnv fun env =>
